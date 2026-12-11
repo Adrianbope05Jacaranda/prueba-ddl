@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JACARANDÁ // DDL GRID</title>
+  <style>
+    :root {
+      --void: #050608;
+      --plate: #0b0e14;
+      --plate-2: #111622;
+      --wire: #1e293b;
+      --wire-glow: #00e5ff;
+      --phosphor: #39ff14;
+      --magenta: #ff2a85;
+      --amber: #ffb000;
+      --text-hi: #f8fafc;
+      --text-lo: #7c8ca5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      background-color: var(--void);
+      background-image:
+        linear-gradient(to right, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text-hi);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    /* Barra superior estilo HUD */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--plate);
+      border: 1px solid var(--wire);
+      border-bottom: 2px solid var(--wire-glow);
+      padding: 12px 18px;
+      margin-bottom: 18px;
+      clip-path: polygon(0 0, 99.2% 0, 100% 28%, 100% 100%, 0.8% 100%, 0 72%);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .crest-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--phosphor);
+      box-shadow: 0 0 14px rgba(57, 255, 20, 0.25);
+      padding: 2px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .crest-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+    }
+
+    .crest-fallback {
+      font-size: 8px;
+      font-weight: 800;
+      color: #050608;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .hud-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--wire-glow);
+    }
+
+    .hud-sub {
+      font-size: 11px;
+      color: var(--text-lo);
+      margin-top: 2px;
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-select {
+      background: var(--plate-2);
+      color: var(--amber);
+      border: 1px solid var(--amber);
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .hud-stat {
+      background: rgba(57, 255, 20, 0.08);
+      border: 1px solid rgba(57, 255, 20, 0.35);
+      color: var(--phosphor);
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border-radius: 4px;
+    }
+
+    .hud-btn {
+      background: var(--plate-2);
+      color: var(--text-hi);
+      border: 1px solid var(--wire);
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: 0.12s ease;
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      border-color: var(--wire-glow);
+      color: var(--wire-glow);
+    }
+
+    .hud-btn.exec {
+      background: var(--phosphor);
+      color: #041203;
+      border-color: var(--phosphor);
+      font-weight: 900;
+    }
+
+    .hud-btn.accuse {
+      background: rgba(255, 42, 133, 0.16);
+      color: #ff85b8;
+      border-color: var(--magenta);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Bento de 3 columnas */
+    .bento-main {
+      display: grid;
+      grid-template-columns: 310px 1.25fr 350px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1220px) {
+      .bento-main {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .bento-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bento-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tile {
+      background: var(--plate);
+      border: 1px solid var(--wire);
+      border-radius: 8px;
+      padding: 14px;
+      position: relative;
+    }
+
+    .tile::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 28px;
+      height: 2px;
+      background: var(--wire-glow);
+    }
+
+    .tile-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--wire);
+    }
+
+    .tile-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--wire-glow);
+    }
+
+    .tile-tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--plate-2);
+      color: var(--amber);
+      border: 1px solid rgba(255, 176, 0, 0.3);
+    }
+
+    .brief-txt {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.55;
+      margin-bottom: 8px;
+    }
+
+    .brief-txt code {
+      color: var(--phosphor);
+      background: rgba(57, 255, 20, 0.08);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* Acusación */
+    .suspect-select {
+      width: 100%;
+      background: var(--void);
+      color: var(--text-hi);
+      border: 1px solid var(--wire);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+
+    .verdict-box {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .verdict-box.ok {
+      background: rgba(57, 255, 20, 0.12);
+      border: 1px solid var(--phosphor);
+      color: var(--phosphor);
+    }
+
+    .verdict-box.err {
+      background: rgba(255, 42, 133, 0.12);
+      border: 1px solid var(--magenta);
+      color: #ff85b8;
+    }
+
+    /* Centro: Editor + Consola */
+    textarea#sqlCode {
+      width: 100%;
+      min-height: 135px;
+      background: var(--void);
+      color: var(--phosphor);
+      border: 1px solid var(--wire);
+      border-radius: 6px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea#sqlCode:focus {
+      border-color: var(--phosphor);
+      box-shadow: 0 0 0 1px rgba(57, 255, 20, 0.25);
+    }
+
+    .cmd-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .cmd-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .screen-out {
+      background: var(--void);
+      border: 1px solid var(--wire);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 11.5px;
+      min-height: 175px;
+      max-height: 310px;
+      overflow: auto;
+    }
+
+    .scr-ok { color: var(--phosphor); }
+    .scr-err { color: #ff6b9d; }
+
+    table.out-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 11.5px;
+    }
+
+    table.out-tbl th,
+    table.out-tbl td {
+      border: 1px solid var(--wire);
+      padding: 5px 8px;
+      text-align: left;
+    }
+
+    table.out-tbl th {
+      background: var(--plate-2);
+      color: var(--wire-glow);
+    }
+
+    /* Derecha: Misiones y Esquema */
+    .quest-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 300px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+
+    .quest-node {
+      background: var(--plate-2);
+      border: 1px solid var(--wire);
+      border-left: 3px solid var(--amber);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+
+    .quest-node.done {
+      border-left-color: var(--phosphor);
+      background: rgba(57, 255, 20, 0.06);
+    }
+
+    .quest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .quest-name {
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .quest-op {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--wire-glow);
+      white-space: nowrap;
+    }
+
+    .quest-desc {
+      font-size: 11px;
+      color: var(--text-lo);
+    }
+
+    .tbl-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+      max-height: 340px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+
+    .tbl-unit {
+      background: var(--plate-2);
+      border: 1px solid var(--wire);
+      border-radius: 5px;
+      padding: 8px 10px;
+    }
+
+    .tbl-unit-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--phosphor);
+      margin-bottom: 5px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--wire);
+    }
+
+    .col-entry {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      padding: 1.5px 0;
+    }
+
+    .k-mark {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 0 3px;
+      border-radius: 2px;
+      background: rgba(255, 176, 0, 0.18);
+      color: var(--amber);
+      margin-left: 3px;
+    }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 3, 6, 0.85);
+      place-items: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-bg.open {
+      display: grid;
+    }
+
+    .modal-box {
+      background: var(--plate);
+      border: 1px solid var(--wire-glow);
+      border-radius: 8px;
+      max-width: 620px;
+      width: 100%;
+      padding: 18px;
+    }
+
+    .modal-box pre {
+      background: var(--void);
+      border: 1px solid var(--wire);
+      color: var(--phosphor);
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 10px;
+      font-size: 11px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="hud-bar">
+    <div class="hud-brand">
+      <div class="crest-ring">
+        <img
+          src="logo_jacaranda.jpeg"
+          alt="Logo I.E.S. Jacarandá"
+          onerror="this.style.display='none'; document.getElementById('crestFallback').style.display='block';"
+        />
+        <div id="crestFallback" class="crest-fallback" style="display:none;">JACARANDÁ</div>
+      </div>
+      <div>
+        <div class="hud-title">I.E.S. JACARANDÁ // DDL GRID</div>
+        <div class="hud-sub">CLAUSTRO: MARTA · JOSÉ MANUEL · OLGA · MARÍA JOSÉ · TOMÁS · ROCÍO</div>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <select id="levelSelector" class="hud-select">
+        <option value="0">NV-01 · AULA TIC (02:44)</option>
+        <option value="1">NV-02 · SECRETARÍA (03:12)</option>
+        <option value="2">NV-03 · LABORATORIO (01:55)</option>
+        <option value="3">NV-04 · TALLER (04:08)</option>
+      </select>
+      <div class="hud-stat" id="hudProgress">0 / 7 DDL</div>
+      <button type="button" class="hud-btn" id="btnCheatSheet">CHULETA</button>
+      <button type="button" class="hud-btn" id="btnResetLevel">REINICIAR</button>
+    </div>
+  </header>
+
+  <main class="bento-main">
+    <!-- Columna Izquierda: Expediente y Resolución -->
+    <div class="bento-col">
+      <section class="tile">
+        <div class="tile-hdr">
+          <span class="tile-lbl">EXPEDIENTE</span>
+          <span class="tile-tag" id="hudClock">02:44</span>
+        </div>
+        <p class="brief-txt" id="hudBrief"></p>
+        <p class="brief-txt">
+          Ejecuta <code>DDL</code> (<code>CREATE</code>, <code>ALTER</code>, <code>TRUNCATE</code>, <code>DROP</code>) para restaurar el esquema y usa <code>SELECT</code> para hallar al culpable del nivel.
+        </p>
+      </section>
+
+      <section class="tile">
+        <div class="tile-hdr">
+          <span class="tile-lbl">ORDEN DE RESOLUCIÓN</span>
+          <span class="tile-tag" id="hudLock">LOCKED</span>
+        </div>
+        <p class="brief-txt" style="font-size:11px; color:var(--text-lo);">
+          Completa las 7 tareas DDL y revisa <code>accesos_aula</code> y <code>maestros</code>.
+        </p>
+        <select id="suspectBox" class="suspect-select" disabled>
+          <option value="">-- Seleccionar culpable --</option>
+          <option value="Marta">Marta</option>
+          <option value="José Manuel">José Manuel</option>
+          <option value="Olga">Olga</option>
+          <option value="María José">María José</option>
+          <option value="Tomás">Tomás</option>
+          <option value="Rocío">Rocío</option>
+        </select>
+        <button type="button" class="hud-btn accuse" style="width:100%;" id="btnSolve" disabled>EMITIR RESOLUCIÓN</button>
+        <div id="hudVerdict"></div>
+      </section>
+    </div>
+
+    <!-- Columna Central: Terminal y Consola -->
+    <div class="bento-col">
+      <section class="tile">
+        <div class="tile-hdr">
+          <span class="tile-lbl">TERMINAL SQL</span>
+          <span class="tile-tag">CTRL + ENTER</span>
+        </div>
+        <textarea id="sqlCode" spellcheck="false" placeholder="-- Escribe sentencia DDL o SELECT&#10;SELECT * FROM maestros;"></textarea>
+        <div class="cmd-strip">
+          <div class="cmd-btns">
+            <button type="button" class="hud-btn exec" id="btnRunQuery">▶ EJECUTAR</button>
+            <button type="button" class="hud-btn" id="btnWipe">LIMPIAR</button>
+          </div>
+          <div class="cmd-btns">
+            <button type="button" class="hud-btn" id="btnListTables">SHOW TABLES</button>
+            <button type="button" class="hud-btn" id="btnNextHint">PISTA</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile">
+        <div class="tile-hdr">
+          <span class="tile-lbl">SALIDA DE CONSOLA</span>
+          <span class="tile-tag" id="hudExecs">RUNS: 0</span>
+        </div>
+        <div class="screen-out" id="screenOut">
+          <div class="scr-ok">jacaranda@grid:~$ sistema preparado.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Columna Derecha: Misiones DDL y Esquema -->
+    <div class="bento-col">
+      <section class="tile">
+        <div class="tile-hdr">
+          <span class="tile-lbl">MISIONES DDL</span>
+          <span class="tile-tag" id="hudQuestCount">0 / 7</span>
+        </div>
+        <div id="hudReady" style="display:none; margin-bottom:8px; padding:7px 9px; border-radius:4px; background:rgba(57,255,20,0.1); border:1px solid var(--phosphor); color:var(--phosphor); font-size:11px; font-weight:700;">
+          ESQUEMA LISTO // USA SELECT Y ELIGE CULPABLE
+        </div>
+        <div class="quest-scroll" id="questScroll"></div>
+      </section>
+
+      <section class="tile">
+        <div class="tile-hdr">
+          <span class="tile-lbl">ESQUEMA · IES_JACARANDA</span>
+          <span class="tile-tag">EN VIVO</span>
+        </div>
+        <div class="tbl-stack" id="tblStack"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-bg" id="cheatModal">
+    <div class="modal-box">
+      <div class="tile-hdr">
+        <span class="tile-lbl">CHULETA DDL</span>
+        <button type="button" class="hud-btn" id="btnCloseCheat">CERRAR</button>
+      </div>
+      <pre>CREATE TABLE incidencias_red (
+  id INT PRIMARY KEY,
+  codigo VARCHAR(20) UNIQUE NOT NULL,
+  detalle TEXT NOT NULL
+);
+
+ALTER TABLE maestros ADD COLUMN turno_guardia VARCHAR(20);
+ALTER TABLE accesos_aula MODIFY COLUMN ip_origen VARCHAR(45);
+ALTER TABLE accesos_aula DROP COLUMN campo_corrupto;
+ALTER TABLE maestros ADD COLUMN nivel_permiso INT;
+TRUNCATE TABLE logs_temporales;
+DROP TABLE script_oculto_jacaranda;</pre>
+    </div>
+  </div>
+
+  <script>
+    const LEVELS = [
+      {
+        clock: "02:44",
+        brief: "En el I.E.S. Jacarandá se detectó un acceso a las 02:44 en Aula TIC con IP recortada.",
+        culprit: "Olga",
+        culpritId: 3,
+        access: { aula: "Aula TIC", hora_acceso: "02:44", ip_origen: "2001:db8:jac:33", campo_corrupto: "tic_03" },
+        win: "RESOLUCIÓN CORRECTA // NV-01: Olga (maestro_id = 3) accedió a Aula TIC a las 02:44."
+      },
+      {
+        clock: "03:12",
+        brief: "En el I.E.S. Jacarandá se detectó un acceso a las 03:12 en Secretaría antes de cerrar actas.",
+        culprit: "Rocío",
+        culpritId: 6,
+        access: { aula: "Secretaría", hora_acceso: "03:12", ip_origen: "2001:db8:jac:66", campo_corrupto: "sec_06" },
+        win: "RESOLUCIÓN CORRECTA // NV-02: Rocío (maestro_id = 6) accedió a Secretaría a las 03:12."
+      },
+      {
+        clock: "01:55",
+        brief: "En el I.E.S. Jacarandá se detectó una conexión a las 01:55 en Laboratorio.",
+        culprit: "Marta",
+        culpritId: 1,
+        access: { aula: "Laboratorio", hora_acceso: "01:55", ip_origen: "2001:db8:jac:11", campo_corrupto: "lab_01" },
+        win: "RESOLUCIÓN CORRECTA // NV-03: Marta (maestro_id = 1) accedió a Laboratorio a las 01:55."
+      },
+      {
+        clock: "04:08",
+        brief: "En el I.E.S. Jacarandá se detectó una conexión a las 04:08 en Taller.",
+        culprit: "Tomás",
+        culpritId: 5,
+        access: { aula: "Taller", hora_acceso: "04:08", ip_origen: "2001:db8:jac:55", campo_corrupto: "tal_05" },
+        win: "RESOLUCIÓN CORRECTA // NV-04: Tomás (maestro_id = 5) accedió a Taller a las 04:08."
+      }
+    ];
+
+    function buildState(idx) {
+      const lv = LEVELS[idx];
+      return {
+        idx,
+        culprit: lv.culprit,
+        culpritId: lv.culpritId,
+        win: lv.win,
+        runs: 0,
+        missions: [
+          { id: 1, title: "Crear incidencias_red", op: "CREATE TABLE", desc: "id (INT PRIMARY KEY), codigo (VARCHAR(20) UNIQUE NOT NULL), detalle (TEXT NOT NULL).", hint: "CREATE TABLE incidencias_red (id INT PRIMARY KEY, codigo VARCHAR(20) UNIQUE NOT NULL, detalle TEXT NOT NULL);", done: false },
+          { id: 2, title: "Añadir turno_guardia", op: "ALTER · ADD", desc: "Añade turno_guardia (VARCHAR(20)) en maestros.", hint: "ALTER TABLE maestros ADD COLUMN turno_guardia VARCHAR(20);", done: false },
+          { id: 3, title: "Ampliar ip_origen", op: "ALTER · MODIFY", desc: "Modifica ip_origen en accesos_aula a VARCHAR(45).", hint: "ALTER TABLE accesos_aula MODIFY COLUMN ip_origen VARCHAR(45);", done: false },
+          { id: 4, title: "Quitar campo_corrupto", op: "ALTER · DROP", desc: "Elimina campo_corrupto de accesos_aula.", hint: "ALTER TABLE accesos_aula DROP COLUMN campo_corrupto;", done: false },
+          { id: 5, title: "Añadir nivel_permiso", op: "ALTER · ADD", desc: "Añade nivel_permiso (INT) en maestros.", hint: "ALTER TABLE maestros ADD COLUMN nivel_permiso INT;", done: false },
+          { id: 6, title: "Vaciar logs_temporales", op: "TRUNCATE", desc: "Vacía logs_temporales conservando su estructura.", hint: "TRUNCATE TABLE logs_temporales;", done: false },
+          { id: 7, title: "Borrar script_oculto_jacaranda", op: "DROP TABLE", desc: "Elimina script_oculto_jacaranda.", hint: "DROP TABLE script_oculto_jacaranda;", done: false }
+        ],
+        tables: {
+          maestros: {
+            columns: [
+              { name: "id", type: "INT", flags: ["PK"] },
+              { name: "nombre", type: "VARCHAR(50)", flags: ["NN"] },
+              { name: "departamento", type: "VARCHAR(50)", flags: ["NN"] },
+              { name: "cod_docente", type: "VARCHAR(15)", flags: ["UQ", "NN"] }
+            ],
+            rows: [
+              { id: 1, nombre: "Marta", departamento: "Informática", cod_docente: "JAC-01" },
+              { id: 2, nombre: "José Manuel", departamento: "Matemáticas", cod_docente: "JAC-02" },
+              { id: 3, nombre: "Olga", departamento: "Inglés", cod_docente: "JAC-03" },
+              { id: 4, nombre: "María José", departamento: "Biología y Geología", cod_docente: "JAC-04" },
+              { id: 5, nombre: "Tomás", departamento: "Tecnología", cod_docente: "JAC-05" },
+              { id: 6, nombre: "Rocío", departamento: "Administración y Gestión", cod_docente: "JAC-06" }
+            ]
+          },
+          accesos_aula: {
+            columns: [
+              { name: "id", type: "INT", flags: ["PK"] },
+              { name: "maestro_id", type: "INT", flags: ["FK", "NN"] },
+              { name: "aula", type: "VARCHAR(20)", flags: ["NN"] },
+              { name: "hora_acceso", type: "VARCHAR(20)", flags: ["NN"] },
+              { name: "ip_origen", type: "VARCHAR(10)", flags: ["NN"] },
+              { name: "campo_corrupto", type: "VARCHAR(30)", flags: [] }
+            ],
+            rows: [
+              { id: 1, maestro_id: 2, aula: "Aula 104", hora_acceso: "09:05", ip_origen: "192.168.10.14", campo_corrupto: "err_1" },
+              { id: 2, maestro_id: 4, aula: "Aula 201", hora_acceso: "10:20", ip_origen: "192.168.10.18", campo_corrupto: "err_2" },
+              { id: 3, maestro_id: lv.culpritId, aula: lv.access.aula, hora_acceso: lv.access.hora_acceso, ip_origen: lv.access.ip_origen, campo_corrupto: lv.access.campo_corrupto }
+            ]
+          },
+          logs_temporales: {
+            columns: [
+              { name: "id", type: "INT", flags: ["PK"] },
+              { name: "evento", type: "VARCHAR(100)", flags: ["NN"] },
+              { name: "fecha", type: "VARCHAR(20)", flags: ["NN"] }
+            ],
+            rows: [
+              { id: 1, evento: "Cache #1", fecha: "2026-12-11 01:10" },
+              { id: 2, evento: "Cache #2", fecha: "2026-12-11 01:25" }
+            ]
+          },
+          pistas_forenses: {
+            columns: [
+              { name: "id", type: "INT", flags: ["PK"] },
+              { name: "mision", type: "INT", flags: ["NN"] },
+              { name: "mensaje", type: "TEXT", flags: ["NN"] }
+            ],
+            rows: [
+              { id: 1, mision: 1, mensaje: "Crea incidencias_red." },
+              { id: 2, mision: 2, mensaje: "Añade turno_guardia a maestros." },
+              { id: 3, mision: 3, mensaje: `Acceso en ${lv.access.aula} a las ${lv.access.hora_acceso} con IPv6.` },
+              { id: 4, mision: 4, mensaje: "Borra campo_corrupto de accesos_aula." },
+              { id: 5, mision: 5, mensaje: "Añade nivel_permiso a maestros." },
+              { id: 6, mision: 6, mensaje: "Vacía logs_temporales con TRUNCATE TABLE." },
+              { id: 7, mision: 7, mensaje: "Elimina script_oculto_jacaranda." },
+              { id: 8, mision: 8, mensaje: `En este nivel, ${lv.access.aula} (${lv.access.hora_acceso}) corresponde a maestro_id = ${lv.culpritId}.` }
+            ]
+          },
+          script_oculto_jacaranda: {
+            columns: [
+              { name: "id", type: "INT", flags: ["PK"] },
+              { name: "script", type: "VARCHAR(80)", flags: [] }
+            ],
+            rows: [
+              { id: 1, script: `payload_nv_${idx + 1}.sql` }
+            ]
+          }
+        }
+      };
+    }
+
+    let state = buildState(0);
+
+    const ui = {
+      levelSelector: document.getElementById("levelSelector"),
+      hudClock: document.getElementById("hudClock"),
+      hudBrief: document.getElementById("hudBrief"),
+      hudProgress: document.getElementById("hudProgress"),
+      hudQuestCount: document.getElementById("hudQuestCount"),
+      questScroll: document.getElementById("questScroll"),
+      hudReady: document.getElementById("hudReady"),
+      tblStack: document.getElementById("tblStack"),
+      sqlCode: document.getElementById("sqlCode"),
+      screenOut: document.getElementById("screenOut"),
+      hudExecs: document.getElementById("hudExecs"),
+      suspectBox: document.getElementById("suspectBox"),
+      btnSolve: document.getElementById("btnSolve"),
+      hudLock: document.getElementById("hudLock"),
+      hudVerdict: document.getElementById("hudVerdict"),
+      cheatModal: document.getElementById("cheatModal")
+    };
+
+    function esc(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function setLevel(idx) {
+      state = buildState(idx);
+      ui.levelSelector.value = String(idx);
+      ui.sqlCode.value = "";
+      ui.suspectBox.value = "";
+      ui.hudVerdict.textContent = "";
+      ui.hudVerdict.className = "";
+      printScreen(`jacaranda@grid:~$ nivel ${idx + 1} activo.`);
+      render();
+    }
+
+    function render() {
+      const lv = LEVELS[state.idx];
+      ui.hudClock.textContent = lv.clock;
+      ui.hudBrief.textContent = lv.brief;
+
+      const done = state.missions.filter(m => m.done).length;
+      const total = state.missions.length;
+      ui.hudProgress.textContent = `${done} / ${total} DDL`;
+      ui.hudQuestCount.textContent = `${done} / ${total}`;
+      ui.hudExecs.textContent = `RUNS: ${state.runs}`;
+
+      const ready = done === total;
+      ui.hudReady.style.display = ready ? "block" : "none";
+      ui.suspectBox.disabled = !ready;
+      ui.btnSolve.disabled = !ready;
+      ui.hudLock.textContent = ready ? "OPEN" : "LOCKED";
+
+      ui.questScroll.innerHTML = state.missions.map(m => `
+        <div class="quest-node ${m.done ? "done" : ""}">
+          <div class="quest-top">
+            <span class="quest-name">${m.done ? "[OK] " : "[ ] "}${m.id}. ${esc(m.title)}</span>
+            <span class="quest-op">${esc(m.op)}</span>
+          </div>
+          <div class="quest-desc">${esc(m.desc)}</div>
+        </div>
+      `).join("");
+
+      ui.tblStack.innerHTML = Object.entries(state.tables).map(([tName, tObj]) => `
+        <div class="tbl-unit">
+          <div class="tbl-unit-hdr">
+            <span>${esc(tName)}</span>
+            <span style="color:var(--text-lo); font-size:10px;">${tObj.rows.length} rows</span>
+          </div>
+          ${tObj.columns.map(c => `
+            <div class="col-entry">
+              <span>${esc(c.name)}${c.flags.map(f => `<span class="k-mark">${f}</span>`).join("")}</span>
+              <span style="color:var(--text-lo);">${esc(c.type)}</span>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    function printScreen(html, isErr = false) {
+      ui.screenOut.innerHTML = `<div class="${isErr ? "scr-err" : "scr-ok"}">${html}</div>`;
+    }
+
+    function printGrid(cmd, rows, tName) {
+      if (!rows.length) {
+        printScreen(`jacaranda@grid:~$ ${esc(cmd)}<br>0 filas en '${esc(tName)}'.`);
+        return;
+      }
+      const cols = Object.keys(rows[0]);
+      const head = `<tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr>`;
+      const body = rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c] ?? "")}</td>`).join("")}</tr>`).join("");
+      ui.screenOut.innerHTML = `
+        <div class="scr-ok">jacaranda@grid:~$ ${esc(cmd)}<br>${rows.length} fila(s) en '${esc(tName)}'.</div>
+        <table class="out-tbl"><thead>${head}</thead><tbody>${body}</tbody></table>
+      `;
+    }
+
+    function mark(id) {
+      const m = state.missions.find(x => x.id === id);
+      if (m) m.done = true;
+    }
+
+    function execute() {
+      const raw = ui.sqlCode.value.trim();
+      if (!raw) {
+        printScreen("ERROR // Sentencia vacía.", true);
+        return;
+      }
+      state.runs += 1;
+      const norm = raw.replace(/\s+/g, " ").trim();
+      const up = norm.toUpperCase();
+
+      if (/^SHOW\s+TABLES\s*;?$/i.test(norm)) {
+        printGrid(raw, Object.keys(state.tables).map(t => ({ table_name: t })), "ies_jacaranda");
+        render();
+        return;
+      }
+
+      if (up.startsWith("SELECT ")) {
+        const mFrom = norm.match(/FROM\s+([a-zA-Z0-9_]+)/i);
+        if (!mFrom) {
+          printScreen("ERROR // Falta FROM.", true);
+          render();
+          return;
+        }
+        const tName = mFrom[1].toLowerCase();
+        const tbl = state.tables[tName];
+        if (!tbl) {
+          printScreen(`ERROR 1146 // No existe '${esc(tName)}'.`, true);
+          render();
+          return;
+        }
+
+        let rows = [...tbl.rows];
+        const mWhere = norm.match(/WHERE\s+([a-zA-Z0-9_]+)\s*=\s*('[^']*'|"[^"]*"|[0-9]+)/i);
+        if (mWhere) {
+          const col = mWhere[1].toLowerCase();
+          let val = mWhere[2];
+          if ((val.startsWith("'") && val.endsWith("'")) || (val.startsWith('"') && val.endsWith('"'))) {
+            val = val.slice(1, -1);
+          } else {
+            val = Number(val);
+          }
+          rows = rows.filter(r => r[col] == val);
+        }
+
+        const sel = norm.slice(7, mFrom.index).trim();
+        if (sel !== "*") {
+          const wanted = sel.split(",").map(s => s.trim().toLowerCase());
+          rows = rows.map(r => {
+            const obj = {};
+            Object.keys(r).forEach(k => {
+              if (wanted.includes(k.toLowerCase())) obj[k] = r[k];
+            });
+            return Object.keys(obj).length ? obj : r;
+          });
+        }
+
+        printGrid(raw, rows, tName);
+        render();
+        return;
+      }
+
+      if (up.startsWith("CREATE TABLE") && up.includes("INCIDENCIAS_RED")) {
+        if (!state.tables.incidencias_red) {
+          state.tables.incidencias_red = {
+            columns: [
+              { name: "id", type: "INT", flags: ["PK"] },
+              { name: "codigo", type: "VARCHAR(20)", flags: ["UQ", "NN"] },
+              { name: "detalle", type: "TEXT", flags: ["NN"] }
+            ],
+            rows: []
+          };
+        }
+        mark(1);
+        printScreen(`jacaranda@grid:~$ ${esc(raw)}<br>[OK] Misión 1 completada.`);
+        render();
+        return;
+      }
+
+      if (up.includes("ALTER TABLE") && up.includes("MAESTROS") && up.includes("ADD") && up.includes("TURNO_GUARDIA")) {
+        const cols = state.tables.maestros.columns;
+        if (!cols.some(c => c.name === "turno_guardia")) {
+          cols.push({ name: "turno_guardia", type: "VARCHAR(20)", flags: [] });
+          state.tables.maestros.rows.forEach(r => {
+            r.turno_guardia = r.id === state.culpritId ? "Madrugada" : "Mañana";
+          });
+        }
+        mark(2);
+        printScreen(`jacaranda@grid:~$ ${esc(raw)}<br>[OK] Misión 2 completada.`);
+        render();
+        return;
+      }
+
+      if (up.includes("ALTER TABLE") && up.includes("ACCESOS_AULA") && up.includes("MODIFY") && up.includes("IP_ORIGEN") && up.includes("45")) {
+        const col = state.tables.accesos_aula.columns.find(c => c.name === "ip_origen");
+        if (col) col.type = "VARCHAR(45)";
+        mark(3);
+        printScreen(`jacaranda@grid:~$ ${esc(raw)}<br>[OK] Misión 3 completada.`);
+        render();
+        return;
+      }
+
+      if (up.includes("ALTER TABLE") && up.includes("ACCESOS_AULA") && up.includes("DROP") && up.includes("CAMPO_CORRUPTO")) {
+        state.tables.accesos_aula.columns = state.tables.accesos_aula.columns.filter(c => c.name !== "campo_corrupto");
+        state.tables.accesos_aula.rows.forEach(r => delete r.campo_corrupto);
+        mark(4);
+        printScreen(`jacaranda@grid:~$ ${esc(raw)}<br>[OK] Misión 4 completada.`);
+        render();
+        return;
+      }
+
+      if (up.includes("ALTER TABLE") && up.includes("MAESTROS") && up.includes("ADD") && up.includes("NIVEL_PERMISO")) {
+        const cols = state.tables.maestros.columns;
+        if (!cols.some(c => c.name === "nivel_permiso")) {
+          cols.push({ name: "nivel_permiso", type: "INT", flags: [] });
+          state.tables.maestros.rows.forEach(r => {
+            r.nivel_permiso = r.id === state.culpritId ? 5 : 2;
+          });
+        }
+        mark(5);
+        printScreen(`jacaranda@grid:~$ ${esc(raw)}<br>[OK] Misión 5 completada.`);
+        render();
+        return;
+      }
+
+      if (up.startsWith("TRUNCATE") && up.includes("LOGS_TEMPORALES")) {
+        state.tables.logs_temporales.rows = [];
+        mark(6);
+        printScreen(`jacaranda@grid:~$ ${esc(raw)}<br>[OK] Misión 6 completada.`);
+        render();
+        return;
+      }
+
+      if (up.startsWith("DROP TABLE") && up.includes("SCRIPT_OCULTO_JACARANDA")) {
+        delete state.tables.script_oculto_jacaranda;
+        mark(7);
+        printScreen(`jacaranda@grid:~$ ${esc(raw)}<br>[OK] Misión 7 completada.`);
+        render();
+        return;
+      }
+
+      printScreen(`ERROR // Sentencia no reconocida: <code>${esc(raw)}</code>`, true);
+      render();
+    }
+
+    ui.levelSelector.addEventListener("change", e => setLevel(Number(e.target.value)));
+    document.getElementById("btnResetLevel").addEventListener("click", () => setLevel(state.idx));
+    document.getElementById("btnRunQuery").addEventListener("click", execute);
+    document.getElementById("btnWipe").addEventListener("click", () => {
+      ui.sqlCode.value = "";
+      ui.sqlCode.focus();
+    });
+    document.getElementById("btnListTables").addEventListener("click", () => {
+      ui.sqlCode.value = "SHOW TABLES;";
+      execute();
+    });
+    document.getElementById("btnNextHint").addEventListener("click", () => {
+      const next = state.missions.find(m => !m.done);
+      if (next) {
+        printScreen(`PISTA (${next.op}): <code>${esc(next.hint)}</code>`);
+      } else {
+        printScreen("USA: <code>SELECT * FROM accesos_aula;</code> y <code>SELECT * FROM maestros;</code>");
+      }
+    });
+    ui.btnSolve.addEventListener("click", () => {
+      const pick = ui.suspectBox.value;
+      if (!pick) {
+        ui.hudVerdict.className = "verdict-box err";
+        ui.hudVerdict.textContent = "Selecciona un docente.";
+        return;
+      }
+      if (pick === state.culprit) {
+        ui.hudVerdict.className = "verdict-box ok";
+        ui.hudVerdict.textContent = state.win;
+      } else {
+        ui.hudVerdict.className = "verdict-box err";
+        ui.hudVerdict.textContent = `DENEGADO // ${pick} no es el culpable de este nivel.`;
+      }
+    });
+    document.getElementById("btnCheatSheet").addEventListener("click", () => ui.cheatModal.classList.add("open"));
+    document.getElementById("btnCloseCheat").addEventListener("click", () => ui.cheatModal.classList.remove("open"));
+    ui.cheatModal.addEventListener("click", e => {
+      if (e.target === ui.cheatModal) ui.cheatModal.classList.remove("open");
+    });
+    ui.sqlCode.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        execute();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
